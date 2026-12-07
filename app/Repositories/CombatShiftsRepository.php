@@ -6,9 +6,22 @@ use App\Enums\CombatShiftStatus;
 use App\DTOs\DutyReportCombatShiftDTO;
 use App\Collections\DRCombatShiftDTOCollection;
 use App\Enums\PositionTypesEnum;
+use Carbon\Carbon;
 
 class CombatShiftsRepository
 {
+    public function getClosedShiftIdsForPosition(int $positionId, Carbon $from, Carbon $to): array
+    {
+        return \DB::connection('mysql')
+            ->table('combat_shifts')
+            ->where('position_id', $positionId)
+            ->where('status', CombatShiftStatus::CLOSED->value)
+            ->whereNull('deleted_at')
+            ->whereBetween('ended_at', [$from, $to])
+            ->pluck('id')
+            ->all();
+    }
+
     public function getActiveShifts(): DRCombatShiftDTOCollection
     {
         $activeShifts = \DB::connection('mysql')
