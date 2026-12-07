@@ -7,6 +7,7 @@ use App\DTOs\DutyReportCombatShiftDTO;
 use App\DTOs\UGVDutyReportDTO;
 use App\DTOs\UGVRaceDTO;
 use App\Repositories\AmmunitionRepository;
+use App\Repositories\CombatShiftsRepository;
 use App\Repositories\UGVShiftDataRepository;
 use Carbon\Carbon;
 
@@ -14,7 +15,8 @@ class UGVReportStrategy implements DutyReportStrategy
 {
     public function __construct(
         private UGVShiftDataRepository $shiftDataRepository,
-        private AmmunitionRepository $ammunitionRepository
+        private AmmunitionRepository $ammunitionRepository,
+        private CombatShiftsRepository $combatShiftsRepository
     )
     {
     }
@@ -23,6 +25,11 @@ class UGVReportStrategy implements DutyReportStrategy
     {
         $UGVDronesRemaining = $this->shiftDataRepository->getUGVRemaining($shift->getPositionID());
         $racesCollection = $this->shiftDataRepository->getRaces($from, $to, $shift->getCombatShiftID());
+        foreach ($this->combatShiftsRepository->getClosedShiftIdsForPosition($shift->getPositionID(), $from, $to) as $shiftId) {
+            foreach ($this->shiftDataRepository->getRaces($from, $to, $shiftId) as $race) {
+                $racesCollection->add($race);
+            }
+        }
         $ammoRemaining = $this->ammunitionRepository->getAmmunitionRemaining($shift->getCombatShiftID());
 
         $races = $this->racesCalculate($racesCollection);
