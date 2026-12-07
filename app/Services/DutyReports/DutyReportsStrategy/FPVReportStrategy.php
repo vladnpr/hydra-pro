@@ -7,6 +7,7 @@ use App\DTOs\DutyReportCombatShiftDTO;
 use App\DTOs\FPVDutyReportDTO;
 use App\DTOs\FPVFlightDTO;
 use App\Repositories\AmmunitionRepository;
+use App\Repositories\CombatShiftsRepository;
 use App\Repositories\FPVShiftDataRepository;
 use Carbon\Carbon;
 
@@ -14,7 +15,8 @@ final readonly class FPVReportStrategy implements DutyReportStrategy
 {
     public function __construct(
         private FPVShiftDataRepository $FPVShiftDataRepository,
-        private AmmunitionRepository $ammunitionRepository
+        private AmmunitionRepository $ammunitionRepository,
+        private CombatShiftsRepository $combatShiftsRepository
     )
     {
     }
@@ -23,6 +25,11 @@ final readonly class FPVReportStrategy implements DutyReportStrategy
     {
         $dronesRemaining = $this->FPVShiftDataRepository->getFPVDronesRemaining($shift->getCombatShiftID());
         $flightsCollection = $this->FPVShiftDataRepository->getFPVFlights($from, $to, $shift->getCombatShiftID());
+        foreach ($this->combatShiftsRepository->getClosedShiftIdsForPosition($shift->getPositionID(), $from, $to) as $shiftId) {
+            foreach ($this->FPVShiftDataRepository->getFPVFlights($from, $to, $shiftId) as $flight) {
+                $flightsCollection->add($flight);
+            }
+        }
         $ammoRemaining = $this->ammunitionRepository->getAmmunitionRemaining($shift->getCombatShiftID());
 
         $flights = $this->flightsCalculate($flightsCollection);

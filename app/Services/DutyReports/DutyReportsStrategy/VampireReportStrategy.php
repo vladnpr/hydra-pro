@@ -7,6 +7,7 @@ use App\DTOs\DutyReportCombatShiftDTO;
 use App\DTOs\VampireDutyReportDTO;
 use App\DTOs\VampireFlightDTO;
 use App\Repositories\AmmunitionRepository;
+use App\Repositories\CombatShiftsRepository;
 use App\Repositories\VampireShiftDataRepository;
 use Carbon\Carbon;
 
@@ -15,6 +16,7 @@ final readonly class VampireReportStrategy implements DutyReportStrategy
     public function __construct(
         private VampireShiftDataRepository $vampireShiftDataRepository,
         private AmmunitionRepository $ammunitionRepository,
+        private CombatShiftsRepository $combatShiftsRepository,
     )
     {
     }
@@ -23,6 +25,11 @@ final readonly class VampireReportStrategy implements DutyReportStrategy
     {
         $dronesRemaining = $this->vampireShiftDataRepository->getDronesRemaining($shift->getPositionID());
         $flightsDataCollection = $this->vampireShiftDataRepository->getFlights($from, $to, $shift->getCombatShiftID());
+        foreach ($this->combatShiftsRepository->getClosedShiftIdsForPosition($shift->getPositionID(), $from, $to) as $shiftId) {
+            foreach ($this->vampireShiftDataRepository->getFlights($from, $to, $shiftId) as $flight) {
+                $flightsDataCollection->add($flight);
+            }
+        }
         $ammoRemaining = $this->ammunitionRepository->getAmmunitionRemaining($shift->getCombatShiftID());
 
         $flights = $this->flightsCalculate($flightsDataCollection);
