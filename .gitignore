@@ -27,4 +27,9 @@ docker-compose.override.yml
 .htpasswd
 deploy-staging.sh
 docker/nginx/default.conf
-.junie
+/.junie/*
+!/.junie/AGENTS.md
+!/.junie/docs/
+/.junie/docs/**
+!/.junie/docs/**/
+!/.junie/docs/**/*.md
