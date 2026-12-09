@@ -13,7 +13,7 @@ composer run setup
 composer run dev
 ```
 
-`setup` встановлює Composer-залежності, за відсутності копіює `../../../.env.example` у `.env`, генерує ключ, запускає міграції, `npm install` та build. Він змінює середовище і базу: не запускайте без дозволу та перевірки цільової БД. `dev` паралельно запускає HTTP-сервер, queue worker, Pail і Vite. Окремо доступні `npm ci`, `npm run dev`, `npm run build`; визначення — у `composer.json`, `package.json` і [`vite.config.js`](../../vite.config.js). Не записуйте секрети в документацію.
+`setup` встановлює Composer-залежності, за відсутності копіює `../../../.env.example` у `.env`, генерує ключ, запускає міграції, `npm install` та build. Він змінює середовище і базу: не запускайте без дозволу та перевірки цільової БД. `dev` паралельно запускає HTTP-сервер, queue worker, Pail і Vite. Окремо доступні `npm ci`, `npm run dev`, `npm run build`; визначення — у `composer.json`, `package.json` і [`vite.config.js`](../../../vite.config.js). Не записуйте секрети в документацію.
 
 ## Docker
 
