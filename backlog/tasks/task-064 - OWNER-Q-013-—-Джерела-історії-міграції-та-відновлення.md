@@ -1,10 +1,10 @@
 ---
 id: TASK-064
 title: OWNER Q-013 — Джерела історії, міграції та відновлення
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-08T15:11:15Z'
-updated_date: '2026-12-08T16:18:10Z'
+updated_date: '2026-12-19T07:43:20Z'
 labels:
   - owner-decision
   - open
