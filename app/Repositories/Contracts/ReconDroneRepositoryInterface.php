@@ -21,7 +21,7 @@ interface ReconDroneRepositoryInterface
      * @param int $positionId
      * @return Collection<ReconDrone>
      */
-    public function getByPosition(int $positionId): Collection;
+    public function getByPosition(int $positionId, bool $activeOnly = false): Collection;
 
     public function create(array $data): ReconDrone;
 

@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\DroneStatusEnum;
 use App\Models\ReconDrone;
 use App\Repositories\Contracts\ReconDroneRepositoryInterface;
 use Illuminate\Support\Collection;
@@ -18,9 +19,11 @@ class EloquentReconDroneRepository implements ReconDroneRepositoryInterface
         return ReconDrone::where('status', 'active')->with('position')->get();
     }
 
-    public function getByPosition(int $positionId): Collection
+    public function getByPosition(int $positionId, bool $activeOnly = false): Collection
     {
-        return ReconDrone::where('position_id', $positionId)->get();
+        return ReconDrone::where('position_id', $positionId)
+            ->when($activeOnly, fn ($query) => $query->where('status', DroneStatusEnum::ACTIVE->value))
+            ->get();
     }
 
     public function create(array $data): ReconDrone

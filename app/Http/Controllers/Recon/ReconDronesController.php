@@ -8,6 +8,7 @@ use App\Http\Requests\ReconDroneUpdateRequest;
 use App\Services\ReconDroneAdminService;
 use App\Repositories\Contracts\PositionRepositoryInterface;
 use App\Enums\PositionTypesEnum;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ReconDronesController extends Controller
@@ -89,8 +90,8 @@ class ReconDronesController extends Controller
             ->with('success', 'Дрон успішно видалено');
     }
 
-    public function getByPosition(int $positionId)
+    public function getByPosition(Request $request, int $positionId)
     {
-        return response()->json($this->service->getDronesByPosition($positionId));
+        return response()->json($this->service->getDronesByPosition($positionId, $request->boolean('active_only')));
     }
 }

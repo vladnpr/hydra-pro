@@ -283,9 +283,9 @@
 
                 $('#existing-drones-container').html('<p class="text-muted small"><i class="fas fa-spinner fa-spin"></i> Завантаження...</p>');
 
-                $.get(`/admin/recon/drones/by-position/${positionId}`, function(drones) {
+                $.get(`/admin/recon/drones/by-position/${positionId}?active_only=1`, function(drones) {
                     if (drones.length === 0) {
-                        $('#existing-drones-container').html('<p class="text-muted small">На цій позиції немає зареєстрованих дронів</p>');
+                        $('#existing-drones-container').html('<p class="text-muted small">На цій позиції немає активних дронів</p>');
                         return;
                     }
 

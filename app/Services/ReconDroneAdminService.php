@@ -36,9 +36,9 @@ class ReconDroneAdminService
      * @param int $positionId
      * @return Collection<ReconDrone>
      */
-    public function getDronesByPosition(int $positionId): Collection
+    public function getDronesByPosition(int $positionId, bool $activeOnly = false): Collection
     {
-        return $this->repository->getByPosition($positionId);
+        return $this->repository->getByPosition($positionId, $activeOnly);
     }
 
     public function createDrone(array $data): ReconDrone
