@@ -35,6 +35,31 @@ class CombatShiftDTO
         public readonly array $airDefenceAmmunition = [],
     ) {}
 
+    public static function fromListModel(CombatShift $shift): self
+    {
+        return new self(
+            id: $shift->id,
+            users: $shift->users->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+            ])->toArray(),
+            position_id: $shift->position_id,
+            position_name: $shift->position?->name ?? '',
+            type: $shift->type?->value ?? 'fpv',
+            status: $shift->status,
+            status_label: $shift->status_label,
+            status_color: $shift->status_color,
+            started_at: $shift->started_at->format('Y-m-d H:i:s'),
+            ended_at: $shift->ended_at?->format('Y-m-d H:i:s'),
+            drones: [],
+            ammunition: [],
+            crew: [],
+            flights: [],
+            damaged_drones: $shift->damaged_drones ?? [],
+            damaged_coils: $shift->damaged_coils ?? [],
+        );
+    }
+
     public static function fromModel(CombatShift $shift, bool $includeFlightHistory = true): self
     {
         $reconDrones = [];

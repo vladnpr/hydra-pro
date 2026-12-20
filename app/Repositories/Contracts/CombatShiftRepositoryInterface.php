@@ -3,11 +3,13 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\CombatShift;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 interface CombatShiftRepositoryInterface
 {
     public function all(?string $type = null): Collection;
+    public function paginateByType(string $type, int $perPage = 25): LengthAwarePaginator;
     public function create(array $data): CombatShift;
     public function find(int $id): ?CombatShift;
     public function findActiveByUserId(int $userId, bool $includeFlightHistory = true): ?CombatShift;

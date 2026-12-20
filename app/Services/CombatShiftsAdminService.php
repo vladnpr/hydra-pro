@@ -8,8 +8,9 @@ use App\DTOs\UpdateCombatShiftDTO;
 use App\Enums\PositionTypesEnum;
 use App\Repositories\CombatShiftFlightsRepository;
 use App\Repositories\Contracts\CombatShiftRepositoryInterface;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -37,6 +38,13 @@ readonly class CombatShiftsAdminService
             }
             return CombatShiftDTO::fromModel($shift);
         });
+    }
+
+    public function getPaginatedShifts(string $type, int $perPage = 25): LengthAwarePaginator
+    {
+        return $this->combatShiftRepository->paginateByType($type, $perPage)->through(
+            fn ($shift) => CombatShiftDTO::fromListModel($shift)
+        );
     }
 
     public function getShiftById(int $id): CombatShiftDTO

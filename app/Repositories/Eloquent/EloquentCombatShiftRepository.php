@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\CombatShift;
 use App\Repositories\Contracts\CombatShiftRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class EloquentCombatShiftRepository implements CombatShiftRepositoryInterface
@@ -17,6 +18,18 @@ class EloquentCombatShiftRepository implements CombatShiftRepositoryInterface
             });
         }
         return $query->latest()->get();
+    }
+
+    public function paginateByType(string $type, int $perPage = 25): LengthAwarePaginator
+    {
+        return CombatShift::with(['users', 'position'])
+            ->whereHas('position', function ($query) use ($type) {
+                $query->where('type', $type);
+            })
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function create(array $data): CombatShift
