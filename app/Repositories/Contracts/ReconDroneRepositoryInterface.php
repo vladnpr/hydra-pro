@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\ReconDrone;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 interface ReconDroneRepositoryInterface
@@ -13,6 +14,11 @@ interface ReconDroneRepositoryInterface
     public function all(): Collection;
 
     /**
+     * @param  array{position_id?: int, serial_number?: string, name?: string, status?: string}  $filters
+     */
+    public function paginate(int $perPage = 10, array $filters = []): LengthAwarePaginator;
+
+    /**
      * @return Collection<ReconDrone>
      */
     public function getActive(): Collection;
@@ -21,7 +27,7 @@ interface ReconDroneRepositoryInterface
      * @param int $positionId
      * @return Collection<ReconDrone>
      */
-    public function getByPosition(int $positionId): Collection;
+    public function getByPosition(int $positionId, bool $activeOnly = false): Collection;
 
     public function create(array $data): ReconDrone;
 

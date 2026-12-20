@@ -184,6 +184,11 @@
                         </tbody>
                     </table>
                 </div>
+                @if($shifts->hasPages())
+                    <div class="card-footer d-flex justify-content-center">
+                        {{ $shifts->links('pagination::bootstrap-4') }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>
