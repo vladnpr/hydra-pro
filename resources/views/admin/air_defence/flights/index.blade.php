@@ -251,6 +251,11 @@
                             </div>
                         @endforelse
                     </div>
+                    @if($flightPaginator->hasPages())
+                        <div class="d-flex justify-content-center p-3">
+                            {{ $flightPaginator->links('pagination::bootstrap-4') }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

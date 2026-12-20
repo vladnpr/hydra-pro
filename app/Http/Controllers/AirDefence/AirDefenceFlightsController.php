@@ -48,10 +48,14 @@ class AirDefenceFlightsController extends Controller
             return view('admin.air_defence.flights.no_active_shift');
         }
 
-        $flights = AirDefenceFlight::with(['drone', 'ammunition', 'position'])
+        $flightPaginator = AirDefenceFlight::with(['drone', 'ammunition', 'position'])
             ->where('position_id', $userActiveShift->position_id)
             ->orderBy('start_time', 'desc')
-            ->get()
+            ->orderBy('id', 'desc')
+            ->paginate(25)
+            ->withQueryString();
+
+        $flights = $flightPaginator->getCollection()
             ->groupBy(function ($f) {
                 return $f->start_time ? $f->start_time->format('Y-m-d') : $f->created_at->format('Y-m-d');
             });
@@ -59,7 +63,7 @@ class AirDefenceFlightsController extends Controller
         $drones = AirDefenceDrone::where('status', 'active')->get();
         $ammunition = AirDefenceAmmunition::where('status', 'active')->get();
 
-        return view('admin.air_defence.flights.index', compact('userActiveShift', 'flights', 'drones', 'ammunition'));
+        return view('admin.air_defence.flights.index', compact('userActiveShift', 'flights', 'flightPaginator', 'drones', 'ammunition'));
     }
 
     public function create()
