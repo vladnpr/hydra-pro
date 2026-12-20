@@ -166,7 +166,8 @@ class AppServiceProvider extends ServiceProvider
                 // Ми можемо кешувати активну зміну на час запиту, щоб не робити запит кожного разу, коли в'юшка рендериться
                 static $activeShift = null;
                 if ($activeShift === null) {
-                    $activeShift = $service->getActiveShiftByUserId(Auth::id());
+                    $includeFlightHistory = ! request()->routeIs('recon.flights.index');
+                    $activeShift = $service->getActiveShiftByUserId(Auth::id(), $includeFlightHistory);
                 }
                 $view->with('globalActiveShift', $activeShift);
             }

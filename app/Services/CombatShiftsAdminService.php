@@ -54,9 +54,9 @@ readonly class CombatShiftsAdminService
         return CombatShiftDTO::fromModel($shift);
     }
 
-    public function getActiveShiftByUserId(int $userId): ?CombatShiftDTO
+    public function getActiveShiftByUserId(int $userId, bool $includeFlightHistory = true): ?CombatShiftDTO
     {
-        $shift = $this->combatShiftRepository->findActiveByUserId($userId);
+        $shift = $this->combatShiftRepository->findActiveByUserId($userId, $includeFlightHistory);
 
         if (!$shift) {
             return null;
@@ -66,7 +66,7 @@ readonly class CombatShiftsAdminService
             $shift->load(['airDefenceDrones', 'airDefenceAmmunition']);
         }
 
-        return CombatShiftDTO::fromModel($shift);
+        return CombatShiftDTO::fromModel($shift, $includeFlightHistory);
     }
 
     /**
