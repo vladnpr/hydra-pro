@@ -94,6 +94,11 @@
                         </tbody>
                     </table>
                 </div>
+                @if($drones->hasPages())
+                    <div class="card-footer d-flex justify-content-center">
+                        {{ $drones->links('pagination::bootstrap-4') }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>

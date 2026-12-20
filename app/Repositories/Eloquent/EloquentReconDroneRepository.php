@@ -5,6 +5,7 @@ namespace App\Repositories\Eloquent;
 use App\Enums\DroneStatusEnum;
 use App\Models\ReconDrone;
 use App\Repositories\Contracts\ReconDroneRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class EloquentReconDroneRepository implements ReconDroneRepositoryInterface
@@ -12,6 +13,14 @@ class EloquentReconDroneRepository implements ReconDroneRepositoryInterface
     public function all(): Collection
     {
         return ReconDrone::with('position')->get();
+    }
+
+    public function paginate(int $perPage = 10): LengthAwarePaginator
+    {
+        return ReconDrone::with('position')
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function getActive(): Collection

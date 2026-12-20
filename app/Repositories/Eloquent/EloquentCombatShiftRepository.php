@@ -42,9 +42,12 @@ class EloquentCombatShiftRepository implements CombatShiftRepositoryInterface
         return CombatShift::with(['users', 'position', 'drones', 'ammunition', 'airDefenceDrones', 'airDefenceAmmunition', 'crew', 'flights.drone', 'flights.ammunition'])->find($id);
     }
 
-    public function findActiveByUserId(int $userId, bool $includeFlightHistory = true): ?CombatShift
+    public function findActiveByUserId(int $userId, bool $includeFlightHistory = true, bool $includeShiftResources = true): ?CombatShift
     {
-        $relations = ['users', 'position', 'drones', 'ammunition', 'airDefenceDrones', 'airDefenceAmmunition', 'crew'];
+        $relations = ['users', 'position'];
+        if ($includeShiftResources) {
+            $relations = array_merge($relations, ['drones', 'ammunition', 'airDefenceDrones', 'airDefenceAmmunition', 'crew']);
+        }
         if ($includeFlightHistory) {
             $relations = array_merge($relations, ['flights.drone', 'flights.ammunition']);
         }

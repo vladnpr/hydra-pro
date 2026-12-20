@@ -77,6 +77,13 @@ readonly class CombatShiftsAdminService
         return CombatShiftDTO::fromModel($shift, $includeFlightHistory);
     }
 
+    public function getActiveShiftListByUserId(int $userId): ?CombatShiftDTO
+    {
+        $shift = $this->combatShiftRepository->findActiveByUserId($userId, false, false);
+
+        return $shift ? CombatShiftDTO::fromListModel($shift) : null;
+    }
+
     /**
      * @param string|null $type
      * @return Collection<CombatShiftDTO>

@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\ReconDrone;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 interface ReconDroneRepositoryInterface
@@ -11,6 +12,8 @@ interface ReconDroneRepositoryInterface
      * @return Collection<ReconDrone>
      */
     public function all(): Collection;
+
+    public function paginate(int $perPage = 10): LengthAwarePaginator;
 
     /**
      * @return Collection<ReconDrone>

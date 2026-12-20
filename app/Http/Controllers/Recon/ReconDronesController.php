@@ -27,7 +27,7 @@ class ReconDronesController extends Controller
 
     public function index()
     {
-        $drones = $this->service->getAllDrones();
+        $drones = $this->service->getPaginatedDrones(10);
         return view('recon.drones.index', compact('drones'));
     }
 
