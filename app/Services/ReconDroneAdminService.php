@@ -22,9 +22,12 @@ class ReconDroneAdminService
         return $this->repository->all();
     }
 
-    public function getPaginatedDrones(int $perPage = 10): LengthAwarePaginator
+    /**
+     * @param  array{position_id?: int, serial_number?: string, name?: string, status?: string}  $filters
+     */
+    public function getPaginatedDrones(int $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        return $this->repository->paginate($perPage);
+        return $this->repository->paginate($perPage, $filters);
     }
 
     public function getDroneById(int $id): ReconDrone

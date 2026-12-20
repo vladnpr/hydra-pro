@@ -77,7 +77,7 @@ class ReconDronesPaginationTest extends TestCase
     public function test_drone_list_keeps_all_statuses_and_positions_and_excludes_soft_deleted_records(): void
     {
         $keptDrone = $this->createDrone($this->reconPositionId, 'active');
-        $otherPositionId = $this->createPosition(PositionTypesEnum::FPV->value);
+        $otherPositionId = $this->createPosition(PositionTypesEnum::FPV->value, false);
         $otherPositionDrone = $this->createDrone($otherPositionId, 'repair');
         $deletedDrone = $this->createDrone($this->reconPositionId, 'lost');
         $deletedDrone->delete();
@@ -87,7 +87,148 @@ class ReconDronesPaginationTest extends TestCase
         $response->assertOk();
         $response->assertSee(route('recon.drones.show', $keptDrone->id), false);
         $response->assertSee(route('recon.drones.show', $otherPositionDrone->id), false);
+        $response->assertSee('<td>fpv position</td>', false);
         $response->assertDontSee(route('recon.drones.show', $deletedDrone->id), false);
+    }
+
+    public function test_drones_can_be_filtered_by_position_serial_number_and_status(): void
+    {
+        $otherPositionId = $this->createPosition(PositionTypesEnum::FPV->value, false);
+        $inactiveReconPositionId = $this->createPosition(PositionTypesEnum::RECON->value, false);
+        $positionMatch = $this->createDrone($this->reconPositionId, 'active', 'alpha-serial-01', 'Recon Alpha One');
+        $serialMatch = $this->createDrone($otherPositionId, 'repair', 'serial-alpha-02', 'Recon Alpha Two');
+        $statusMatch = $this->createDrone($otherPositionId, 'active', 'other-serial-03', 'Recon Bravo');
+        $combinedMatch = $this->createDrone($this->reconPositionId, 'repair', 'serial-alpha-04', 'Recon Alpha Four');
+
+        $positionResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['position_id' => $this->reconPositionId]));
+        $positionResponse->assertOk();
+        $positionResponse->assertSee(route('recon.drones.show', $positionMatch->id), false);
+        $positionResponse->assertSee(route('recon.drones.show', $combinedMatch->id), false);
+        $positionResponse->assertDontSee(route('recon.drones.show', $serialMatch->id), false);
+        $positionResponse->assertSee('value="'.$inactiveReconPositionId.'"', false);
+        $positionResponse->assertDontSee('<option value="'.$otherPositionId.'"', false);
+
+        $serialResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['serial_number' => 'alpha']));
+        $serialResponse->assertOk();
+        $serialResponse->assertSee(route('recon.drones.show', $positionMatch->id), false);
+        $serialResponse->assertSee(route('recon.drones.show', $serialMatch->id), false);
+        $serialResponse->assertSee(route('recon.drones.show', $combinedMatch->id), false);
+        $serialResponse->assertDontSee(route('recon.drones.show', $statusMatch->id), false);
+
+        $statusResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['status' => 'active']));
+        $statusResponse->assertOk();
+        $statusResponse->assertSee(route('recon.drones.show', $positionMatch->id), false);
+        $statusResponse->assertSee(route('recon.drones.show', $statusMatch->id), false);
+        $statusResponse->assertDontSee(route('recon.drones.show', $serialMatch->id), false);
+
+        $nameResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['name' => 'alpha']));
+        $nameResponse->assertOk();
+        $nameResponse->assertSee(route('recon.drones.show', $positionMatch->id), false);
+        $nameResponse->assertSee(route('recon.drones.show', $serialMatch->id), false);
+        $nameResponse->assertSee(route('recon.drones.show', $combinedMatch->id), false);
+        $nameResponse->assertDontSee(route('recon.drones.show', $statusMatch->id), false);
+
+        $combinedResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', [
+            'position_id' => $this->reconPositionId,
+            'serial_number' => 'alpha',
+            'status' => 'repair',
+            'name' => 'Four',
+        ]));
+        $combinedResponse->assertOk();
+        $combinedResponse->assertSee(route('recon.drones.show', $combinedMatch->id), false);
+        $combinedResponse->assertDontSee(route('recon.drones.show', $positionMatch->id), false);
+        $combinedResponse->assertDontSee(route('recon.drones.show', $serialMatch->id), false);
+    }
+
+    public function test_serial_number_filter_treats_sql_wildcards_as_literal_characters(): void
+    {
+        $literalMatch = $this->createDrone($this->reconPositionId, 'active', 'serial_%_literal');
+        $percentMatch = $this->createDrone($this->reconPositionId, 'active', 'serial-abc-literal');
+        $underscoreMatch = $this->createDrone($this->reconPositionId, 'active', 'serialX%X_literal');
+
+        $response = $this->actingAs($this->admin)->get(route('recon.drones.index', ['serial_number' => 'serial_%_literal']));
+
+        $response->assertOk();
+        $response->assertSee(route('recon.drones.show', $literalMatch->id), false);
+        $response->assertDontSee(route('recon.drones.show', $percentMatch->id), false);
+        $response->assertDontSee(route('recon.drones.show', $underscoreMatch->id), false);
+    }
+
+    public function test_name_filter_treats_sql_wildcards_as_literal_characters(): void
+    {
+        $literalMatch = $this->createDrone($this->reconPositionId, 'active', 'serial-name-01', 'Recon_%_Scout');
+        $percentMatch = $this->createDrone($this->reconPositionId, 'active', 'serial-name-02', 'Recon-abc-Scout');
+        $underscoreMatch = $this->createDrone($this->reconPositionId, 'active', 'serial-name-03', 'ReconX%X_Scout');
+
+        $response = $this->actingAs($this->admin)->get(route('recon.drones.index', ['name' => 'Recon_%_Scout']));
+
+        $response->assertOk();
+        $response->assertSee(route('recon.drones.show', $literalMatch->id), false);
+        $response->assertDontSee(route('recon.drones.show', $percentMatch->id), false);
+        $response->assertDontSee(route('recon.drones.show', $underscoreMatch->id), false);
+    }
+
+    public function test_filtered_pagination_keeps_filters_and_starts_new_search_on_first_page(): void
+    {
+        $matchingDrones = [];
+        for ($droneNumber = 0; $droneNumber < 11; $droneNumber++) {
+            $matchingDrones[] = $this->createDrone($this->reconPositionId, 'repair', "serial-filter-{$droneNumber}", "Recon Filter {$droneNumber}");
+        }
+        $nonMatchingDrone = $this->createDrone($this->reconPositionId, 'active', 'serial-other', 'Other drone');
+        $filters = [
+            'position_id' => $this->reconPositionId,
+            'serial_number' => 'filter',
+            'status' => 'repair',
+            'name' => 'Filter',
+        ];
+
+        $firstPage = $this->actingAs($this->admin)->get(route('recon.drones.index', $filters));
+
+        $firstPage->assertOk();
+        foreach (array_slice($matchingDrones, 0, 10) as $drone) {
+            $firstPage->assertSee(route('recon.drones.show', $drone->id), false);
+        }
+        $firstPage->assertDontSee(route('recon.drones.show', $matchingDrones[10]->id).'"', false);
+        $firstPage->assertDontSee(route('recon.drones.show', $nonMatchingDrone->id), false);
+        $firstPage->assertSee('position_id='.$this->reconPositionId);
+        $firstPage->assertSee('serial_number=filter');
+        $firstPage->assertSee('status=repair');
+        $firstPage->assertSee('name=Filter');
+        $firstPage->assertSee('page=2');
+        $firstPage->assertSee(route('recon.drones.index'), false);
+        $firstPage->assertSee('name="position_id"', false);
+        $firstPage->assertSee('name="serial_number"', false);
+        $firstPage->assertSee('name="name"', false);
+        $firstPage->assertSee('name="status"', false);
+        $firstPage->assertSee('value="'.$this->reconPositionId.'" selected', false);
+        $firstPage->assertSee('value="filter"', false);
+        $firstPage->assertSee('value="Filter"', false);
+        $firstPage->assertSee('value="repair" selected', false);
+
+        $secondPage = $this->actingAs($this->admin)->get(route('recon.drones.index', [...$filters, 'page' => 2]));
+
+        $secondPage->assertOk();
+        $secondPage->assertSee(route('recon.drones.show', $matchingDrones[10]->id), false);
+        $secondPage->assertDontSee(route('recon.drones.show', $matchingDrones[9]->id).'"', false);
+        $secondPage->assertSee('position_id='.$this->reconPositionId);
+        $secondPage->assertSee('serial_number=filter');
+        $secondPage->assertSee('status=repair');
+        $secondPage->assertSee('name=Filter');
+    }
+
+    public function test_invalid_filter_values_are_rejected_and_empty_search_results_keep_the_empty_state(): void
+    {
+        $invalidResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['status' => 'unknown']));
+        $invalidResponse->assertSessionHasErrors('status');
+
+        $nonReconPositionId = $this->createPosition(PositionTypesEnum::FPV->value);
+        $invalidPositionResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['position_id' => $nonReconPositionId]));
+        $invalidPositionResponse->assertSessionHasErrors('position_id');
+
+        $emptyResponse = $this->actingAs($this->admin)->get(route('recon.drones.index', ['serial_number' => 'no-such-serial']));
+        $emptyResponse->assertOk();
+        $emptyResponse->assertSee('Дронів не знайдено.');
+        $emptyResponse->assertSee('name="serial_number"', false);
     }
 
     public function test_empty_drone_list_keeps_the_existing_empty_state(): void
@@ -131,24 +272,24 @@ class ReconDronesPaginationTest extends TestCase
         }
     }
 
-    private function createPosition(string $type): int
+    private function createPosition(string $type, bool $isActive = true): int
     {
         $now = now();
 
         return DB::table('positions')->insertGetId([
             'name' => "{$type} position",
-            'status' => true,
+            'status' => $isActive,
             'type' => $type,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
     }
 
-    private function createDrone(int $positionId, string $status): ReconDrone
+    private function createDrone(int $positionId, string $status, ?string $serialNumber = null, string $name = 'Recon drone'): ReconDrone
     {
         return ReconDrone::create([
-            'name' => 'Recon drone',
-            'serial_number' => uniqid('serial-', true),
+            'name' => $name,
+            'serial_number' => $serialNumber ?? uniqid('serial-', true),
             'status' => $status,
             'position_id' => $positionId,
             'shift_type' => 'day',

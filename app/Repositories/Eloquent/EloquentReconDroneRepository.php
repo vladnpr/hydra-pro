@@ -15,9 +15,21 @@ class EloquentReconDroneRepository implements ReconDroneRepositoryInterface
         return ReconDrone::with('position')->get();
     }
 
-    public function paginate(int $perPage = 10): LengthAwarePaginator
+    public function paginate(int $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        return ReconDrone::with('position')
+        $query = ReconDrone::with('position')
+            ->when(isset($filters['position_id']), fn ($query) => $query->where('position_id', $filters['position_id']))
+            ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
+            ->when(isset($filters['serial_number']), function ($query) use ($filters) {
+                $serialNumber = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['serial_number']);
+                $query->whereRaw("serial_number LIKE ? ESCAPE '!'", ["%{$serialNumber}%"]);
+            })
+            ->when(isset($filters['name']), function ($query) use ($filters) {
+                $name = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filters['name']);
+                $query->whereRaw("name LIKE ? ESCAPE '!'", ["%{$name}%"]);
+            });
+
+        return $query
             ->orderBy('id')
             ->paginate($perPage)
             ->withQueryString();

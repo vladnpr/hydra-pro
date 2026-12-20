@@ -13,7 +13,10 @@ interface ReconDroneRepositoryInterface
      */
     public function all(): Collection;
 
-    public function paginate(int $perPage = 10): LengthAwarePaginator;
+    /**
+     * @param  array{position_id?: int, serial_number?: string, name?: string, status?: string}  $filters
+     */
+    public function paginate(int $perPage = 10, array $filters = []): LengthAwarePaginator;
 
     /**
      * @return Collection<ReconDrone>
