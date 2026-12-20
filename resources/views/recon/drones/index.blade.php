@@ -26,6 +26,42 @@
                         </a>
                     </div>
                 </div>
+                <div class="card-body border-bottom">
+                    <form method="GET" action="{{ route('recon.drones.index') }}" class="form-row align-items-end">
+                        <div class="form-group col-md-3">
+                            <label for="position_id">Позиція</label>
+                            <select name="position_id" id="position_id" class="form-control">
+                                <option value="">Усі позиції</option>
+                                @foreach($positions as $position)
+                                    <option value="{{ $position->id }}" @selected((string) ($filters['position_id'] ?? '') === (string) $position->id)>
+                                        {{ $position->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="serial_number">Серійний номер</label>
+                            <input type="text" name="serial_number" id="serial_number" class="form-control" value="{{ $filters['serial_number'] ?? '' }}">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="name">Назва</label>
+                            <input type="text" name="name" id="name" class="form-control" value="{{ $filters['name'] ?? '' }}">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="status">Статус</label>
+                            <select name="status" id="status" class="form-control">
+                                <option value="">Усі статуси</option>
+                                @foreach($statusLabels as $status => $label)
+                                    <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <button type="submit" class="btn btn-primary">Пошук</button>
+                            <a href="{{ route('recon.drones.index') }}" class="btn btn-default">Скинути</a>
+                        </div>
+                    </form>
+                </div>
                 <div class="card-body table-responsive p-0">
                     <table class="table table-hover">
                         <thead>
@@ -56,14 +92,10 @@
                                             -
                                         @endif
                                     </td>
-                                    <td>{{ $drone->position->name }}</td>
+                                    <td>{{ $drone->position?->name ?? '-' }}</td>
                                     <td>
                                         <span class="badge badge-{{ $drone->status_color }}">
-                                            @if($drone->status === 'active') Активний
-                                            @elseif($drone->status === 'lost') Втрачений
-                                            @elseif($drone->status === 'repair') В ремонті
-                                            @elseif($drone->status === 'non_operational') Не боєготовий
-                                            @else {{ $drone->status }} @endif
+                                            {{ $statusLabels[$drone->status] ?? $drone->status }}
                                         </span>
                                     </td>
                                     <td>
@@ -88,12 +120,17 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center">Дронів не знайдено.</td>
+                                    <td colspan="7" class="text-center">Дронів не знайдено.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+                @if($drones->hasPages())
+                    <div class="card-footer d-flex justify-content-center">
+                        {{ $drones->links('pagination::bootstrap-4') }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>

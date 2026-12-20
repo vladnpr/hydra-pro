@@ -4,8 +4,9 @@ namespace App\Services;
 
 use App\Models\ReconDrone;
 use App\Repositories\Contracts\ReconDroneRepositoryInterface;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 
 class ReconDroneAdminService
 {
@@ -19,6 +20,14 @@ class ReconDroneAdminService
     public function getAllDrones(): Collection
     {
         return $this->repository->all();
+    }
+
+    /**
+     * @param  array{position_id?: int, serial_number?: string, name?: string, status?: string}  $filters
+     */
+    public function getPaginatedDrones(int $perPage = 10, array $filters = []): LengthAwarePaginator
+    {
+        return $this->repository->paginate($perPage, $filters);
     }
 
     public function getDroneById(int $id): ReconDrone
@@ -36,9 +45,9 @@ class ReconDroneAdminService
      * @param int $positionId
      * @return Collection<ReconDrone>
      */
-    public function getDronesByPosition(int $positionId): Collection
+    public function getDronesByPosition(int $positionId, bool $activeOnly = false): Collection
     {
-        return $this->repository->getByPosition($positionId);
+        return $this->repository->getByPosition($positionId, $activeOnly);
     }
 
     public function createDrone(array $data): ReconDrone

@@ -8,8 +8,9 @@ use App\DTOs\UpdateCombatShiftDTO;
 use App\Enums\PositionTypesEnum;
 use App\Repositories\CombatShiftFlightsRepository;
 use App\Repositories\Contracts\CombatShiftRepositoryInterface;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
@@ -39,6 +40,13 @@ readonly class CombatShiftsAdminService
         });
     }
 
+    public function getPaginatedShifts(string $type, int $perPage = 25): LengthAwarePaginator
+    {
+        return $this->combatShiftRepository->paginateByType($type, $perPage)->through(
+            fn ($shift) => CombatShiftDTO::fromListModel($shift)
+        );
+    }
+
     public function getShiftById(int $id): CombatShiftDTO
     {
         $shift = $this->combatShiftRepository->find($id);
@@ -54,9 +62,9 @@ readonly class CombatShiftsAdminService
         return CombatShiftDTO::fromModel($shift);
     }
 
-    public function getActiveShiftByUserId(int $userId): ?CombatShiftDTO
+    public function getActiveShiftByUserId(int $userId, bool $includeFlightHistory = true): ?CombatShiftDTO
     {
-        $shift = $this->combatShiftRepository->findActiveByUserId($userId);
+        $shift = $this->combatShiftRepository->findActiveByUserId($userId, $includeFlightHistory);
 
         if (!$shift) {
             return null;
@@ -66,7 +74,14 @@ readonly class CombatShiftsAdminService
             $shift->load(['airDefenceDrones', 'airDefenceAmmunition']);
         }
 
-        return CombatShiftDTO::fromModel($shift);
+        return CombatShiftDTO::fromModel($shift, $includeFlightHistory);
+    }
+
+    public function getActiveShiftListByUserId(int $userId): ?CombatShiftDTO
+    {
+        $shift = $this->combatShiftRepository->findActiveByUserId($userId, false, false);
+
+        return $shift ? CombatShiftDTO::fromListModel($shift) : null;
     }
 
     /**

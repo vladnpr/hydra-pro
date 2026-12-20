@@ -51,7 +51,7 @@ class ReconFlightController extends Controller
 
     public function index()
     {
-        $userActiveShift = $this->shiftService->getActiveShiftByUserId(Auth::id());
+        $userActiveShift = $this->shiftService->getActiveShiftByUserId(Auth::id(), false);
 
         if (!$userActiveShift || $userActiveShift->type !== PositionTypesEnum::RECON->value) {
             return view('recon.flights.no_active_shift');
@@ -59,10 +59,14 @@ class ReconFlightController extends Controller
 
         $activeShiftType = session('recon_active_shift_type', ShiftTypeEnum::DAY->value);
 
-        $flights = ReconFlight::with(['drone', 'ammunition'])
+        $flightPaginator = ReconFlight::with(['drone', 'ammunition'])
             ->whereIn('recon_drone_id', collect($userActiveShift->recon_drones)->pluck('id'))
             ->orderBy('flight_time', 'desc')
-            ->get()
+            ->orderBy('id', 'desc')
+            ->paginate(25)
+            ->withQueryString();
+
+        $flights = $flightPaginator->getCollection()
             ->groupBy(function ($f) {
                 return $f->flight_time->format('Y-m-d');
             });
@@ -74,7 +78,7 @@ class ReconFlightController extends Controller
             });
         $ammunition = collect($userActiveShift->ammunition)->where('quantity', '>', 0);
 
-        return view('recon.flights.index', compact('userActiveShift', 'flights', 'drones', 'ammunition', 'activeShiftType'));
+        return view('recon.flights.index', compact('userActiveShift', 'flights', 'flightPaginator', 'drones', 'ammunition', 'activeShiftType'));
     }
 
     public function store(ReconFlightStoreRequest $request): RedirectResponse

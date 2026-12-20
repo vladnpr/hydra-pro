@@ -41,8 +41,8 @@ class ReconCombatShiftsController extends Controller
 
     public function index()
     {
-        $shifts = $this->combatShiftsAdminService->getAllShifts(PositionTypesEnum::RECON->value);
-        $userActiveShift = $this->combatShiftsAdminService->getActiveShiftByUserId(Auth::id());
+        $shifts = $this->combatShiftsAdminService->getPaginatedShifts(PositionTypesEnum::RECON->value, 10);
+        $userActiveShift = $this->combatShiftsAdminService->getActiveShiftByUserId(Auth::id(), false);
 
         // Ensure userActiveShift is indeed a Recon shift if we want to show it specifically
         if ($userActiveShift && $userActiveShift->type !== PositionTypesEnum::RECON->value) {

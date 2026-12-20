@@ -35,7 +35,32 @@ class CombatShiftDTO
         public readonly array $airDefenceAmmunition = [],
     ) {}
 
-    public static function fromModel(CombatShift $shift): self
+    public static function fromListModel(CombatShift $shift): self
+    {
+        return new self(
+            id: $shift->id,
+            users: $shift->users->map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+            ])->toArray(),
+            position_id: $shift->position_id,
+            position_name: $shift->position?->name ?? '',
+            type: $shift->type?->value ?? 'fpv',
+            status: $shift->status,
+            status_label: $shift->status_label,
+            status_color: $shift->status_color,
+            started_at: $shift->started_at->format('Y-m-d H:i:s'),
+            ended_at: $shift->ended_at?->format('Y-m-d H:i:s'),
+            drones: [],
+            ammunition: [],
+            crew: [],
+            flights: [],
+            damaged_drones: $shift->damaged_drones ?? [],
+            damaged_coils: $shift->damaged_coils ?? [],
+        );
+    }
+
+    public static function fromModel(CombatShift $shift, bool $includeFlightHistory = true): self
     {
         $reconDrones = [];
         if ($shift->position && $shift->position->type === \App\Enums\PositionTypesEnum::RECON->value) {
@@ -79,7 +104,7 @@ class CombatShiftDTO
                 ])->toArray();
         }
 
-        $reconFlights = $shift->reconFlights->sortByDesc('flight_time')->groupBy(function($f) {
+        $reconFlights = $includeFlightHistory ? $shift->reconFlights->sortByDesc('flight_time')->groupBy(function($f) {
             $time = $f->flight_time;
             // Якщо це нічна зміна і час між 00:00 та 08:00, відносимо до попереднього дня
             if ($f->shift_type?->value === 'night' && $time->hour < 8) {
@@ -103,9 +128,9 @@ class CombatShiftDTO
             'stream_status' => $f->stream_status,
             'description' => $f->description,
             'video_path' => $f->video_path,
-        ]))->toArray();
+        ]))->toArray() : [];
 
-        $vampireFlights = \App\Models\VampireFlight::where('combat_shift_id', $shift->id)
+        $vampireFlights = $includeFlightHistory ? \App\Models\VampireFlight::where('combat_shift_id', $shift->id)
             ->with(['drone', 'flightPlan', 'ammunition'])
             ->orderByDesc('start_time')
             ->get()
@@ -139,9 +164,9 @@ class CombatShiftDTO
                 'stream_status' => $f->stream_status,
                 'comment' => $f->comment,
                 'video_path' => $f->video_path,
-            ]))->toArray();
+            ]))->toArray() : [];
 
-        $vampireFlightPlans = \App\Models\VampireFlightPlan::where('combat_shift_id', $shift->id)
+        $vampireFlightPlans = $includeFlightHistory ? \App\Models\VampireFlightPlan::where('combat_shift_id', $shift->id)
             ->orderBy('order')
             ->get()
             ->map(fn($p) => [
@@ -150,9 +175,9 @@ class CombatShiftDTO
                 'coordinates' => $p->coordinates,
                 'status' => $p->status,
                 'order' => $p->order,
-            ])->toArray();
+            ])->toArray() : [];
 
-        $ugvRaces = \App\Models\UgvRace::where('combat_shift_id', $shift->id)
+        $ugvRaces = $includeFlightHistory ? \App\Models\UgvRace::where('combat_shift_id', $shift->id)
             ->with(['drone', 'racePlan', 'ammunition'])
             ->orderByDesc('start_time')
             ->get()
@@ -192,9 +217,9 @@ class CombatShiftDTO
                 'checkpoints' => $f->checkpoints,
                 'comment' => $f->comment,
                 'video_path' => $f->video_path,
-            ]))->toArray();
+            ]))->toArray() : [];
 
-        $ugvRacePlans = \App\Models\UgvRacePlan::where('combat_shift_id', $shift->id)
+        $ugvRacePlans = $includeFlightHistory ? \App\Models\UgvRacePlan::where('combat_shift_id', $shift->id)
             ->orderBy('order')
             ->get()
             ->map(fn($p) => [
@@ -203,7 +228,7 @@ class CombatShiftDTO
                 'coordinates' => $p->coordinates,
                 'status' => $p->status,
                 'order' => $p->order,
-            ])->toArray();
+            ])->toArray() : [];
 
         $airDefenceDrones = [];
         $airDefenceAmmunition = [];
@@ -270,7 +295,7 @@ class CombatShiftDTO
                 'role' => $c->role,
                 'shift_type' => $c->shift_type?->value ?? 'day'
             ])->toArray(),
-            flights: $shift->flights->sortByDesc('flight_time')->groupBy(fn($f) => $f->flight_time->format('Y-m-d'))->map(fn($dayFlights) => $dayFlights->map(fn($f) => [
+            flights: $includeFlightHistory ? $shift->flights->sortByDesc('flight_time')->groupBy(fn($f) => $f->flight_time->format('Y-m-d'))->map(fn($dayFlights) => $dayFlights->map(fn($f) => [
                 'id' => $f->id,
                 'drone_id' => $f->drone_id,
                 'drone_name' => $f->drone?->name,
@@ -285,7 +310,7 @@ class CombatShiftDTO
                 'stream' => $f->stream,
                 'note' => $f->note,
                 'video_path' => $f->video_path,
-            ]))->toArray(),
+            ]))->toArray() : [],
             damaged_drones: $shift->damaged_drones ?? [],
             damaged_coils: $shift->damaged_coils ?? [],
             recon_drones: $reconDrones,

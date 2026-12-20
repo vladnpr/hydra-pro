@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Recon;
 
+use App\Enums\DroneStatusEnum;
+use App\Enums\PositionTypesEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReconDroneStoreRequest;
 use App\Http\Requests\ReconDroneUpdateRequest;
-use App\Services\ReconDroneAdminService;
 use App\Repositories\Contracts\PositionRepositoryInterface;
-use App\Enums\PositionTypesEnum;
+use App\Services\ReconDroneAdminService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class ReconDronesController extends Controller
 {
@@ -24,10 +27,28 @@ class ReconDronesController extends Controller
         });
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $drones = $this->service->getAllDrones();
-        return view('recon.drones.index', compact('drones'));
+        $filters = $request->validate([
+            'position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('type', PositionTypesEnum::RECON->value)],
+            'serial_number' => ['nullable', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::in(array_column(DroneStatusEnum::cases(), 'value'))],
+        ]);
+        $filters = array_filter($filters, static fn ($value) => $value !== null && $value !== '');
+
+        $drones = $this->service->getPaginatedDrones(10, $filters);
+        $positions = $this->positionRepository->all()
+            ->where('type', PositionTypesEnum::RECON->value)
+            ->sortBy('name');
+        $statusLabels = [
+            DroneStatusEnum::ACTIVE->value => 'Активний',
+            DroneStatusEnum::LOST->value => 'Втрачений',
+            DroneStatusEnum::REPAIR->value => 'В ремонті',
+            DroneStatusEnum::NON_OPERATIONAL->value => 'Не боєготовий',
+        ];
+
+        return view('recon.drones.index', compact('drones', 'filters', 'positions', 'statusLabels'));
     }
 
     public function create()
@@ -89,8 +110,8 @@ class ReconDronesController extends Controller
             ->with('success', 'Дрон успішно видалено');
     }
 
-    public function getByPosition(int $positionId)
+    public function getByPosition(Request $request, int $positionId)
     {
-        return response()->json($this->service->getDronesByPosition($positionId));
+        return response()->json($this->service->getDronesByPosition($positionId, $request->boolean('active_only')));
     }
 }
